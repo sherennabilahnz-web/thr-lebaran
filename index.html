@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi THR Lebaran 🌙</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap');
+        
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            background: radial-gradient(circle, #1b4332 0%, #081c15 100%); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; /* Menggunakan min-height agar tidak terpotong di layar pendek */
+            overflow: hidden; 
+            color: #fff; 
+            text-align: center; 
+        }
+
+        #game-stage { 
+            background-color: rgba(255, 255, 255, 0.1); 
+            backdrop-filter: blur(15px); 
+            padding: 30px; 
+            border-radius: 25px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5); 
+            border: 2px solid #d4af37; 
+            width: 90%; 
+            max-width: 350px; 
+            transition: all 0.5s ease; /* Transisi halus saat ganti konten */
+        }
+
+        h1 { color: #d4af37; margin-bottom: 10px; font-size: 1.5em; }
+
+        .btn { 
+            background: linear-gradient(45deg, #d4af37, #f9e27d); 
+            color: #081c15; 
+            border: none; 
+            padding: 12px 20px; 
+            border-radius: 20px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin: 8px 0; 
+            width: 100%; 
+            transition: 0.2s; 
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+
+        .btn:hover { transform: scale(1.03); filter: brightness(1.1); }
+        .btn:active { transform: scale(0.95); }
+
+        #game-area { 
+            position: relative; 
+            height: 250px; /* Sedikit lebih tinggi agar seru */
+            margin-top: 20px; 
+            border: 2px dashed rgba(212, 175, 55, 0.4); 
+            border-radius: 15px; 
+            overflow: hidden; 
+            display: none; 
+            background: rgba(0,0,0,0.2);
+        }
+
+        #ketupat-target { 
+            width: 50px; 
+            height: 50px; 
+            background-color: #74c69d; 
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); 
+            position: absolute; 
+            cursor: pointer; 
+            border: 2px solid #fff; 
+            transition: top 0.3s ease, left 0.3s ease; /* Gerakan lebih halus */
+        }
+
+        .barcode-slot { 
+            margin-top: 15px; 
+            padding: 10px; 
+            background: #fff; 
+            border-radius: 15px; 
+            display: inline-block; 
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #quiz-area { display: none; }
+        .eid-decor { font-size: 2.5em; display: block; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="game-stage">
+    <div id="start-page">
+        <span class="eid-decor">🕌✨</span>
+        <h1>MISI THR BERKAH</h1>
+        <p>Selesaikan kuis & tangkap ketupat untuk ambil THR-mu!</p>
+        <button class="btn" onclick="startQuiz()">Mulai Misi! 🚀</button>
+    </div>
+
+    <div id="quiz-area">
+        <h2 id="quiz-title" style="color:#d4af37">Kuis Ramadhan</h2>
+        <p id="question-text" style="min-height: 50px;">Pertanyaan di sini...</p>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="game-area">
+        <p style="font-size: 0.8em; margin: 5px;">Bonus: Tangkap 3 Ketupat!</p>
+        <div id="ketupat-target" onclick="catchKetupat()"></div>
+    </div>
+
+    <div id="result-area" style="display: none;">
+        <span class="eid-decor">🎊</span>
+        <h2 style="color: #d4af37;">MABRUK!</h2>
+        <p>Misi Selesai! Silakan klaim THR-mu:</p>
+        <div class="barcode-slot">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://app.u.shopeepay.co.id/u/2sqghKp1AZ9rSvNPHiN5r?smtt=0.0.9" width="180" alt="QR THR">
+        </div>
+        <p style="font-size: 0.8em; margin-top: 15px; color: #f9e27d;">Mohon Maaf Lahir & Batin 🙏</p>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "Siapa Presiden pertama RI?", a: ["Soekarno", "Soeharto"], c: 0 },
+        { q: "Hasil dari 12 + 13 - 5 adalah...", a: ["15", "20"], c: 1 },
+        { q: "Warna bendera kebangsaan kita?", a: ["Merah Putih", "Putih Merah"], c: 0 }
+    ];
+
+    let currentQ = 0;
+    let scoreKetupat = 0;
+    let moveInterval;
+
+    function startQuiz() {
+        document.getElementById('start-page').style.display = 'none';
+        document.getElementById('quiz-area').style.display = 'block';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const data = quizData[currentQ];
+        document.getElementById('question-text').innerText = data.q;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        data.a.forEach((opt, i) => {
+            const b = document.createElement('button');
+            b.innerText = opt;
+            b.className = 'btn';
+            b.onclick = () => {
+                if(i === data.c) {
+                    currentQ++;
+                    if(currentQ < quizData.length) {
+                        showQuestion();
+                    } else {
+                        startCatch();
+                    }
+                } else {
+                    alert("Aduh, kurang tepat! Ayo coba lagi ✨");
+                }
+            };
+            container.appendChild(b);
+        });
+    }
+
+    function startCatch() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        moveKetupat();
+    }
+
+    function moveKetupat() {
+        if (scoreKetupat >= 3) return;
+        const area = document.getElementById('game-area');
+        const k = document.getElementById('ketupat-target');
+        
+        // Random posisi yang lebih akurat dalam container
+        const maxX = area.clientWidth - 60;
+        const maxY = area.clientHeight - 60;
+        
+        k.style.left = Math.max(10, Math.random() * maxX) + 'px';
+        k.style.top = Math.max(10, Math.random() * maxY) + 'px';
+        k.style.display = 'block';
+        
+        clearInterval(moveInterval);
+        // Interval makin cepat seiring bertambahnya skor
+        const speed = 900 - (scoreKetupat * 100); 
+        moveInterval = setInterval(moveKetupat, speed);
+    }
+
+    function catchKetupat() {
+        scoreKetupat++;
+        if(scoreKetupat >= 3) {
+            clearInterval(moveInterval);
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+            
+            // Efek Confetti saat menang
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#d4af37', '#ffffff', '#1b4332']
+            });
+        } else {
+            moveKetupat();
+        }
+    }
+</script>
+</body>
+</html>
